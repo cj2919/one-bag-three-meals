@@ -1,0 +1,9 @@
+Built-in ImageGen prompt
+
+Use case: stylized-concept
+Asset type: one square 4×4 raster sprite atlas for a cozy student meal planner. Transparent background. Exactly sixteen isolated food sticker illustrations on an invisible regular grid of four columns and four rows. Uniform scale. Each item is centered in its own equal square cell, with plenty of transparent padding and no crossover. No dividers or visible grid.
+Row 1, left to right: tomato and spinach spaghetti on a small plate; creamy green spinach pasta in a muted sage bowl; tofu cubes with broccoli in a skillet; tomato and scrambled egg stir-fry in a skillet.
+Row 2, left to right: egg fried rice with diced carrots; white rice bowl with a fried egg and greens; golden toast sandwich; savory scallion pancake or rolled omelet on a small plate.
+Row 3, left to right: tomato and egg noodle soup in a bowl with a spoon; miso tofu and greens soup in a bowl; roasted potato and vegetable skillet; a small slice of tomato and mozzarella pizza.
+Row 4, left to right: bowl of plain soy noodles with a pair of chopsticks; warm tomato-bean stew in a bowl; brown grocery bag with carrots and leafy greens peeking out; a lidded peach cooking pot with a tiny steam curl.
+Style: cute, restrained hand-painted gouache menu icons with soft rounded shapes, warm-brown pencil outlines and a little paper-grain texture on the food. Gentle shapes stay legible at 64 px. Slightly playful, cozy and beginner-friendly. Muted cream, warm beige, sage, light orange, peach and light cocoa brown. Soft flat illustration, no realistic photography, no faces, no lettering, no watermark, clean transparent background.

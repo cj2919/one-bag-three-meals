@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Turn the ingredients you already have into a simple three-day meal plan." />
+    <title>One Bag, Three Meals</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="One Bag, Three Meals home">
+        <span class="brand-mark" aria-hidden="true">3</span>
+        <span>One Bag, Three Meals</span>
+      </a>
+      <p class="header-note">Less waste. More dinner.</p>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <h1 id="page-title" tabindex="-1">What’s for dinner?</h1>
+        <p class="hero-copy">Make a simple plan for your next three meals.</p>
+        <div class="mode-grid" role="group" aria-label="Choose how to start">
+          <button class="mode-card mode-pantry" type="button" data-mode="pantry" aria-labelledby="pantry-mode-label" aria-describedby="pantry-mode-description" aria-haspopup="dialog" aria-controls="ingredients">
+            <span class="mode-icon food-sticker" data-art="pantry" aria-hidden="true"></span>
+            <span class="mode-name" id="pantry-mode-label">Use What I Have</span>
+            <span class="mode-description" id="pantry-mode-description">Pick ingredients already in your kitchen.</span>
+          </button>
+          <button class="mode-card mode-surprise" type="button" data-mode="surprise" aria-labelledby="surprise-mode-label" aria-describedby="surprise-mode-description" aria-controls="meal-plan">
+            <span class="mode-icon food-sticker" data-art="pot" aria-hidden="true"></span>
+            <span class="mode-name" id="surprise-mode-label">Surprise Me</span>
+            <span class="mode-description" id="surprise-mode-description">Get three easy dinner ideas right away.</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="planner" aria-label="Three-day meal planner" hidden>
+        <article class="panel plan-panel" id="meal-plan" aria-labelledby="plan-title" tabindex="-1">
+          <div class="panel-heading plan-heading">
+            <div>
+              <h2 id="plan-title">Your three-day plan</h2>
+              <p id="plan-description"></p>
+            </div>
+            <a class="change-mode" href="#page-title">Change mode</a>
+          </div>
+          <p class="plan-summary" role="status"></p>
+          <p class="replacement-feedback" role="status"></p>
+          <div class="meal-grid"></div>
+          <section class="shopping-list" aria-labelledby="shopping-title" hidden>
+            <h3 id="shopping-title">Shopping list</h3>
+            <p class="shopping-summary" role="status"></p>
+            <ul class="shopping-items"></ul>
+          </section>
+          <details class="prep-tip" hidden>
+            <summary>Optional prep tip</summary>
+            <p></p>
+          </details>
+          <details class="pantry-summary">
+            <summary>Ingredient check</summary>
+            <p>Based on the suggested recipes. The planner tracks ingredient names, so check quantities before cooking.</p>
+            <dl>
+              <div>
+                <dt>Used in suggested meals</dt>
+                <dd id="pantry-used"></dd>
+              </div>
+              <div>
+                <dt>Still left</dt>
+                <dd id="pantry-left"></dd>
+              </div>
+            </dl>
+            <p id="pantry-unsupported" class="suggestion-note" hidden></p>
+          </details>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <p>Made for small kitchens, full schedules, and empty grocery bags.</p>
+      <p>One Bag, Three Meals <span id="year"></span></p>
+    </footer>
+
+    <nav class="floating-menu" aria-label="Meal planner controls" hidden>
+      <button type="button" data-open="ingredients" aria-haspopup="dialog" aria-controls="ingredients" data-pantry-control>Ingredients</button>
+      <button type="button" data-open="filters" aria-haspopup="dialog" aria-controls="filters">Filters</button>
+    </nav>
+
+    <dialog class="recipe-dialog editor-dialog" id="ingredients" aria-labelledby="ingredients-title">
+      <div class="recipe-dialog-content">
+        <div class="recipe-dialog-top">
+          <h2 id="ingredients-title">Ingredients</h2>
+          <form method="dialog"><button class="recipe-close" value="done" autofocus>Done</button></form>
+        </div>
+        <p>Pick the main ingredients you have. Star any you want to use first.</p>
+        <label class="ingredient-search" for="ingredient-search">
+          Find ingredients
+          <input id="ingredient-search" type="search" placeholder="e.g. tofu" />
+        </label>
+        <form class="add-ingredient-form">
+          <label for="custom-ingredient">Add your own</label>
+          <div>
+            <input id="custom-ingredient" placeholder="e.g. carrots" maxlength="40" required />
+            <button class="recipe-close" type="submit">Add</button>
+          </div>
+          <p class="ingredient-feedback" role="status"></p>
+        </form>
+        <div class="ingredient-options" role="group" aria-label="Available ingredients">
+          <fieldset data-ingredient-group="protein"><legend>Protein</legend><div class="ingredient-group"></div></fieldset>
+          <fieldset data-ingredient-group="vegetables"><legend>Vegetables</legend><div class="ingredient-group"></div></fieldset>
+          <fieldset data-ingredient-group="carbs"><legend>Carbs</legend><div class="ingredient-group"></div></fieldset>
+          <fieldset data-ingredient-group="other"><legend>Other</legend><div class="ingredient-group"></div></fieldset>
+        </div>
+        <p id="ingredient-search-empty" hidden>No ingredients match your search.</p>
+      </div>
+    </dialog>
+
+    <dialog class="recipe-dialog editor-dialog" id="filters" aria-labelledby="filters-title">
+      <div class="recipe-dialog-content">
+        <div class="recipe-dialog-top">
+          <h2 id="filters-title">Filters</h2>
+          <form method="dialog"><button class="recipe-close" autofocus>Done</button></form>
+        </div>
+        <p>Optional. Start with 30 minutes per day, any cuisine, and beginner-friendly recipes.</p>
+        <div class="preference-groups">
+          <fieldset>
+            <legend>Daily cook time</legend>
+            <div class="day-times">
+              <label>
+                <strong>Monday</strong>
+                <select name="Monday" aria-label="Monday cooking time">
+                  <option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option>
+                </select>
+              </label>
+              <label>
+                <strong>Tuesday</strong>
+                <select name="Tuesday" aria-label="Tuesday cooking time">
+                  <option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option>
+                </select>
+              </label>
+              <label>
+                <strong>Wednesday</strong>
+                <select name="Wednesday" aria-label="Wednesday cooking time">
+                  <option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Cuisines</legend>
+            <p>Pick any cuisines you like, or keep all cuisines in the mix.</p>
+            <div class="preference-options">
+              <button class="no-preference" type="button" aria-pressed="true">No Preference</button>
+              <label><input type="checkbox" name="cuisine" value="Chinese" /> Chinese</label>
+              <label><input type="checkbox" name="cuisine" value="Japanese" /> Japanese</label>
+              <label><input type="checkbox" name="cuisine" value="Korean" /> Korean</label>
+              <label><input type="checkbox" name="cuisine" value="Italian" /> Italian</label>
+              <label><input type="checkbox" name="cuisine" value="American" /> American</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Cooking experience</legend>
+            <div class="preference-options experience-options">
+              <label>
+                <input type="radio" name="experience" value="Beginner" aria-labelledby="beginner-label" aria-describedby="beginner-help" checked />
+                <span><strong id="beginner-label">Beginner</strong><small id="beginner-help">I’m new to cooking and want simple recipes with a few basic steps.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="experience" value="Intermediate" aria-labelledby="intermediate-label" aria-describedby="intermediate-help" />
+                <span><strong id="intermediate-label">Intermediate</strong><small id="intermediate-help">I’m comfortable chopping, sautéing, and following a few steps at once.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="experience" value="Experienced" aria-labelledby="experienced-label" aria-describedby="experienced-help" />
+                <span><strong id="experienced-label">Experienced</strong><small id="experienced-help">I’m comfortable with longer recipes and techniques like shaping or rolling.</small></span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Meal variety</legend>
+            <div class="preference-options">
+              <label><input type="checkbox" name="allow-repeat" /> Allow the same meal twice</label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="preference-actions">
+          <button class="reset-preferences" type="button">Reset filters</button>
+          <span id="preference-feedback" role="status"></span>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="recipe-dialog" id="recipe-details" aria-labelledby="recipe-title">
+      <div class="recipe-dialog-content">
+        <div class="recipe-overview">
+          <div class="recipe-heading">
+            <h2 id="recipe-title"></h2>
+            <p class="recipe-meta"></p>
+          </div>
+          <form method="dialog"><button class="recipe-close" autofocus>Close</button></form>
+          <div class="meal-illustration" aria-hidden="true"><span class="food-sticker"></span></div>
+        </div>
+        <p class="recipe-note suggestion-note" hidden></p>
+        <h3>Ingredients</h3>
+        <ul class="recipe-ingredients"></ul>
+        <h3>Seasonings</h3>
+        <ul class="recipe-seasonings"></ul>
+        <h3>Cooking steps</h3>
+        <ol class="recipe-steps"></ol>
+      </div>
+    </dialog>
+
+    <template id="meal-card-template">
+      <section class="meal-card">
+        <div class="meal-topline"><span class="meal-day"></span><span class="meal-time"></span></div>
+        <div class="meal-copy">
+          <div class="meal-intro">
+            <div>
+              <h3></h3>
+              <p class="meal-meta"></p>
+            </div>
+            <span class="meal-thumbnail food-sticker" aria-hidden="true" hidden></span>
+          </div>
+          <p class="meal-note suggestion-note" hidden></p>
+          <p class="meal-empty-copy" hidden></p>
+          <div class="meal-actions">
+            <button class="recipe-trigger" type="button" aria-haspopup="dialog" aria-controls="recipe-details">View recipe</button>
+            <button class="replace-trigger" type="button">Replace</button>
+          </div>
+          <p class="meal-swap-status" role="status"></p>
+        </div>
+      </section>
+    </template>
+
+    <script src="recipes.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
