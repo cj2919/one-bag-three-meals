@@ -48,6 +48,18 @@
           </div>
           <p class="plan-summary" role="status"></p>
           <p class="replacement-feedback" role="status"></p>
+          <section class="plan-ingredients" aria-labelledby="plan-ingredients-title" hidden>
+            <h3 id="plan-ingredients-title">From your grocery bag</h3>
+            <ul class="plan-ingredient-list"></ul>
+            <p class="plan-ingredient-status" role="status"></p>
+            <div class="pantry-rescue">
+              <label class="pantry-progress-label" for="pantry-progress"></label>
+              <progress id="pantry-progress" max="1" value="0"></progress>
+              <ul class="pantry-rescue-list" aria-label="Ingredients you can rescue" hidden></ul>
+              <p class="pantry-rescue-status" role="status"></p>
+              <button class="pantry-rescue-button pantry-rescue-undo" type="button" hidden>Undo</button>
+            </div>
+          </section>
           <div class="meal-grid"></div>
           <section class="shopping-list" aria-labelledby="shopping-title" hidden>
             <h3 id="shopping-title">Shopping list</h3>
@@ -88,31 +100,51 @@
     </nav>
 
     <dialog class="recipe-dialog editor-dialog" id="ingredients" aria-labelledby="ingredients-title">
-      <div class="recipe-dialog-content">
+      <div class="recipe-dialog-content pantry-dialog-content">
         <div class="recipe-dialog-top">
-          <h2 id="ingredients-title">Ingredients</h2>
+          <h2 id="ingredients-title">Pack your bag</h2>
           <form method="dialog"><button class="recipe-close" value="done" autofocus>Done</button></form>
         </div>
-        <p>Pick the main ingredients you have. Star any you want to use first.</p>
-        <label class="ingredient-search" for="ingredient-search">
-          Find ingredients
-          <input id="ingredient-search" type="search" placeholder="e.g. tofu" />
-        </label>
-        <form class="add-ingredient-form">
-          <label for="custom-ingredient">Add your own</label>
-          <div>
-            <input id="custom-ingredient" placeholder="e.g. carrots" maxlength="40" required />
-            <button class="recipe-close" type="submit">Add</button>
-          </div>
-          <p class="ingredient-feedback" role="status"></p>
-        </form>
-        <div class="ingredient-options" role="group" aria-label="Available ingredients">
-          <fieldset data-ingredient-group="protein"><legend>Protein</legend><div class="ingredient-group"></div></fieldset>
-          <fieldset data-ingredient-group="vegetables"><legend>Vegetables</legend><div class="ingredient-group"></div></fieldset>
-          <fieldset data-ingredient-group="carbs"><legend>Carbs</legend><div class="ingredient-group"></div></fieldset>
-          <fieldset data-ingredient-group="other"><legend>Other</legend><div class="ingredient-group"></div></fieldset>
+        <div class="ingredient-workspace">
+          <section class="grocery-bag-panel" aria-labelledby="grocery-bag-title">
+            <div class="grocery-bag-stage" data-filled="false" tabindex="-1" aria-labelledby="grocery-bag-title">
+              <div class="grocery-bag-figure" aria-hidden="true">
+                <span class="pantry-sprite grocery-bag-art" data-pantry-art="bag"></span>
+                <span class="grocery-bag-preview"></span>
+                <span class="grocery-bag-face"><span></span><span></span><span></span></span>
+                <span class="grocery-bag-landing"></span>
+              </div>
+              <div>
+                <h3 id="grocery-bag-title">Your grocery bag</h3>
+                <p class="grocery-bag-count" role="status">Your bag is empty.</p>
+              </div>
+            </div>
+            <ul class="grocery-bag-items" aria-label="Ingredients in your bag" hidden></ul>
+            <p class="grocery-bag-help" hidden>Star an ingredient to use it first.</p>
+          </section>
+          <section class="ingredient-shelf" aria-label="Ingredient shelf">
+            <p class="ingredient-shelf-help">Tap what you have to pack it, or drag it into the bag.</p>
+            <label class="ingredient-search" for="ingredient-search">
+              Find ingredients
+              <input id="ingredient-search" type="search" placeholder="e.g. tofu" />
+            </label>
+            <div class="ingredient-options" role="group" aria-label="Available ingredients">
+              <fieldset data-ingredient-group="protein"><legend>Protein</legend><div class="ingredient-group"></div></fieldset>
+              <fieldset data-ingredient-group="vegetables"><legend>Vegetables</legend><div class="ingredient-group"></div></fieldset>
+              <fieldset data-ingredient-group="carbs"><legend>Carbs</legend><div class="ingredient-group"></div></fieldset>
+              <fieldset data-ingredient-group="other"><legend>Other</legend><div class="ingredient-group"></div></fieldset>
+            </div>
+            <p id="ingredient-search-empty" hidden>No ingredients match your search.</p>
+            <form class="add-ingredient-form">
+              <label for="custom-ingredient">Add your own</label>
+              <div>
+                <input id="custom-ingredient" placeholder="e.g. carrots" maxlength="40" required />
+                <button class="recipe-close" type="submit">Add</button>
+              </div>
+              <p class="ingredient-feedback" role="status"></p>
+            </form>
+          </section>
         </div>
-        <p id="ingredient-search-empty" hidden>No ingredients match your search.</p>
       </div>
     </dialog>
 

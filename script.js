@@ -2,9 +2,18 @@ document.querySelector("#year").textContent = new Date().getFullYear();
 
 const difficultyLevels = ["Easy", "Medium", "Advanced"];
 const experienceLevels = { Beginner: "Easy", Intermediate: "Medium", Experienced: "Advanced" };
+const dayList = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 const ingredientOptions = document.querySelector(".ingredient-options");
 const editorDialogs = document.querySelectorAll(".editor-dialog");
 const mealGrid = document.querySelector(".meal-grid");
+const planIngredients = document.querySelector(".plan-ingredients");
+const planIngredientList = planIngredients.querySelector(".plan-ingredient-list");
+const planIngredientStatus = planIngredients.querySelector(".plan-ingredient-status");
+const pantryProgress = document.querySelector("#pantry-progress");
+const pantryProgressLabel = document.querySelector(".pantry-progress-label");
+const pantryRescueList = document.querySelector(".pantry-rescue-list");
+const pantryRescueStatus = document.querySelector(".pantry-rescue-status");
+const pantryRescueUndo = document.querySelector(".pantry-rescue-undo");
 const planSummary = document.querySelector(".plan-summary");
 const replacementFeedback = document.querySelector(".replacement-feedback");
 const cardTemplate = document.querySelector("#meal-card-template");
@@ -24,6 +33,8 @@ let surpriseDraw = 0;
 let surpriseRanking;
 let lastSurpriseRecipes = new Set();
 let currentPlan = [];
+let rescueUndo;
+let highlightedIngredient;
 let currentChoicesKey;
 let shownRecipesByDay = [];
 const ingredientFeedback = document.querySelector(".ingredient-feedback");
@@ -70,37 +81,211 @@ function ingredientKey(name) {
 }
 
 const ingredientRows = new Map();
+const groceryBag = document.querySelector(".grocery-bag-stage");
+const bagItems = document.querySelector(".grocery-bag-items");
+const bagCount = document.querySelector(".grocery-bag-count");
+const bagHelp = document.querySelector(".grocery-bag-help");
+const bagFigure = document.querySelector(".grocery-bag-figure");
+const bagPreview = document.querySelector(".grocery-bag-preview");
+const bagLanding = document.querySelector(".grocery-bag-landing");
+let draggedIngredient;
+let bagBounce;
+
+// Each row follows the four columns of its illustration sheet. Null skips artwork that has been replaced.
+const pantryArtwork = [
+  "chicken", "eggs", "tofu", "cooked beans",
+  "broccoli", "cabbage", "carrots", "corn",
+  "cucumber", "mushrooms", null, "spinach",
+  "tomatoes", "bread", "rice", "noodles",
+  "potatoes", null, null, null,
+];
+const pantryDetailArtwork = [
+  "lemon", "dragon fruit", "flour", "oats",
+  "tortillas", "cooked rice", "pasta", "onions",
+  "scallions", "milk", "butter", "cheese",
+  "mozzarella", "tuna", "kimchi", null, // The last tile is the empty basket for unillustrated ingredients.
+];
+
+function ingredientLabel(ingredient) {
+  return ingredient === "rice" ? "Rice (uncooked)" : ingredient;
+}
+
+function updateIngredientHighlights() {
+  const matchingDays = [];
+  for (const [index, card] of [...mealGrid.children].entries()) {
+    const usesIngredient = Boolean(currentPlan[index]?.foods.includes(highlightedIngredient));
+    card.classList.toggle("uses-highlighted-ingredient", usesIngredient);
+    if (usesIngredient) matchingDays.push(card.querySelector(".meal-day").textContent);
+  }
+
+  if (!highlightedIngredient) {
+    planIngredientStatus.textContent = "Select an ingredient to see which meals use it.";
+    return;
+  }
+
+  const label = ingredientLabel(highlightedIngredient);
+  planIngredientStatus.textContent = matchingDays.length
+    ? `Your plan uses ${label} on ${dayList.format(matchingDays)}.`
+    : `None of these meals use ${label}.`;
+}
+
+function renderPlanIngredients(ingredients) {
+  planIngredients.hidden = ingredients.size === 0;
+  if (!ingredients.has(highlightedIngredient)) highlightedIngredient = undefined;
+
+  planIngredientList.replaceChildren(...[...ingredients].map((ingredient) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "plan-ingredient";
+    button.setAttribute("aria-pressed", String(highlightedIngredient === ingredient));
+    button.append(createIngredientArt(ingredient), ingredientLabel(ingredient));
+    button.addEventListener("click", () => {
+      planIngredientList.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      highlightedIngredient = highlightedIngredient === ingredient ? undefined : ingredient;
+      button.setAttribute("aria-pressed", String(highlightedIngredient === ingredient));
+      updateIngredientHighlights();
+    });
+    item.append(button);
+    return item;
+  }));
+  updateIngredientHighlights();
+}
+
+function createIngredientArt(ingredient) {
+  const art = document.createElement("span");
+  art.className = "pantry-sprite ingredient-art";
+  art.setAttribute("aria-hidden", "true");
+  const originalIndex = pantryArtwork.indexOf(ingredient);
+  const usesDetailSheet = originalIndex === -1;
+  const detailIndex = pantryDetailArtwork.indexOf(ingredient);
+  const tile = usesDetailSheet ? (detailIndex === -1 ? pantryDetailArtwork.length - 1 : detailIndex) : originalIndex;
+  if (usesDetailSheet) art.dataset.pantrySheet = "details";
+  art.style.setProperty("--pantry-x", `${(tile % 4) * 100 / 3}%`);
+  art.style.setProperty("--pantry-y", `${Math.floor(tile / 4) * 100 / (usesDetailSheet ? 3 : 4)}%`);
+  return art;
+}
+
+function updateBagPresentation() {
+  const count = selectedIngredients.size;
+  groceryBag.dataset.filled = String(count > 0);
+  bagCount.textContent = count ? `${count} ingredient${count === 1 ? "" : "s"} packed` : "Your bag is empty.";
+  bagItems.hidden = count === 0;
+  bagHelp.hidden = count === 0;
+  bagPreview.replaceChildren(...[...selectedIngredients].slice(-3).map(createIngredientArt));
+}
+
+function animateIntoBag(ingredient, origin) {
+  if (!origin || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = origin.getBoundingClientRect();
+  const to = bagLanding.getBoundingClientRect();
+  if (!from.width || !to.width) return;
+
+  const sprite = createIngredientArt(ingredient);
+  sprite.classList.add("ingredient-flight");
+  const size = Math.min(from.width, 58);
+  const left = from.left + (from.width - size) / 2;
+  const top = from.top + (from.height - size) / 2;
+  const dx = to.left + to.width / 2 - left - size / 2;
+  const dy = to.top + to.height / 2 - top - size / 2;
+  Object.assign(sprite.style, { left: `${left}px`, top: `${top}px`, width: `${size}px`, height: `${size}px` });
+  groceryBag.closest("dialog").append(sprite);
+  const flight = sprite.animate([
+    { transform: "scale(1)" },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(-10deg)`, offset: 0.55 },
+    { transform: `translate(${dx}px, ${dy}px) scale(0.45)`, opacity: 0 },
+  ], { duration: 360, easing: "ease-out", fill: "forwards" });
+
+  flight.finished.then(() => {
+    sprite.remove();
+    if (!groceryBag.closest("dialog").open || !selectedIngredients.has(ingredient)) return;
+    bagBounce?.cancel();
+    bagBounce = bagFigure.animate([
+      { transform: "scale(1)" },
+      { transform: "scale(1.06, 0.94)" },
+      { transform: "scale(1)" },
+    ], { duration: 230, easing: "ease-out" });
+  }, () => sprite.remove());
+}
+
+function setBagIngredient(ingredient, packed, origin) {
+  const entry = ingredientRows.get(ingredient);
+  if (selectedIngredients.has(ingredient) === packed) return;
+
+  if (packed) {
+    selectedIngredients.add(ingredient);
+    bagItems.append(entry.bagRow);
+  } else {
+    selectedIngredients.delete(ingredient);
+    priorityIngredients.delete(ingredient);
+    entry.star.setAttribute("aria-pressed", "false");
+    entry.bagRow.remove();
+  }
+
+  entry.pick.setAttribute("aria-pressed", String(packed));
+  entry.pick.draggable = !packed;
+  updateBagPresentation();
+  if (packed) animateIntoBag(ingredient, origin);
+  renderPlan();
+}
 
 function addIngredientOption(ingredient) {
   const row = document.createElement("div");
   row.className = "ingredient-option";
-  const label = document.createElement("label");
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.name = "ingredient";
-  input.value = ingredient;
-  input.checked = selectedIngredients.has(ingredient);
-  label.append(input, ingredient === "rice" ? " Rice (uncooked)" : " " + ingredient);
+  const label = ingredientLabel(ingredient);
+  const pick = document.createElement("button");
+  pick.type = "button";
+  pick.className = "ingredient-pick";
+  pick.setAttribute("aria-pressed", "false");
+  pick.draggable = true;
+  const art = createIngredientArt(ingredient);
+  pick.append(art, label);
+  row.append(pick);
+
+  const bagRow = document.createElement("li");
+  const bagLabel = document.createElement("span");
+  bagLabel.className = "grocery-bag-item-name";
+  bagLabel.textContent = label;
 
   const star = document.createElement("button");
   star.type = "button";
   star.className = "ingredient-star";
-  star.setAttribute("aria-label", `Prioritize ${ingredient}`);
+  star.setAttribute("aria-label", `Prioritize ${label}`);
   star.setAttribute("aria-pressed", "false");
-  star.textContent = "☆";
-  star.hidden = !input.checked;
-  row.append(label, star);
+  star.textContent = "★";
+  star.title = "Use first";
 
-  input.addEventListener("change", () => {
-    if (input.checked) {
-      selectedIngredients.add(ingredient);
-    } else {
-      selectedIngredients.delete(ingredient);
-      priorityIngredients.delete(ingredient);
-      star.setAttribute("aria-pressed", "false");
-      star.textContent = "☆";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "ingredient-remove";
+  remove.setAttribute("aria-label", `Remove ${label} from bag`);
+  remove.title = "Remove";
+  remove.textContent = "×";
+  bagRow.append(createIngredientArt(ingredient), bagLabel, star, remove);
+
+  pick.addEventListener("click", () => {
+    setBagIngredient(ingredient, !selectedIngredients.has(ingredient), art);
+  });
+
+  pick.addEventListener("dragstart", (event) => {
+    if (!event.dataTransfer || selectedIngredients.has(ingredient)) {
+      event.preventDefault();
+      return;
     }
-    star.hidden = !input.checked;
+    draggedIngredient = ingredient;
+    event.dataTransfer.setData("text/plain", ingredient);
+    event.dataTransfer.effectAllowed = "copy";
+  });
+
+  pick.addEventListener("dragend", () => {
+    draggedIngredient = undefined;
+    groceryBag.classList.remove("is-drop-target");
+  });
+
+  remove.addEventListener("click", () => {
+    const sibling = bagRow.nextElementSibling ?? bagRow.previousElementSibling;
+    setBagIngredient(ingredient, false);
+    (sibling?.querySelector(".ingredient-remove") ?? groceryBag).focus({ preventScroll: true });
   });
 
   star.addEventListener("click", () => {
@@ -111,14 +296,33 @@ function addIngredientOption(ingredient) {
       priorityIngredients.delete(ingredient);
     }
     star.setAttribute("aria-pressed", String(prioritized));
-    star.textContent = prioritized ? "★" : "☆";
     renderPlan();
   });
 
   const group = Object.keys(ingredientGroups).find((name) => ingredientGroups[name].has(ingredient)) ?? "other";
   ingredientOptions.querySelector(`[data-ingredient-group="${group}"] .ingredient-group`).append(row);
-  ingredientRows.set(ingredient, { row, input, star });
+  ingredientRows.set(ingredient, { row, pick, art, bagRow, star });
 }
+
+groceryBag.addEventListener("dragover", (event) => {
+  if (!draggedIngredient) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  groceryBag.classList.add("is-drop-target");
+});
+
+groceryBag.addEventListener("dragleave", (event) => {
+  if (!groceryBag.contains(event.relatedTarget)) groceryBag.classList.remove("is-drop-target");
+});
+
+groceryBag.addEventListener("drop", (event) => {
+  if (!draggedIngredient) return;
+  event.preventDefault();
+  const entry = ingredientRows.get(draggedIngredient);
+  setBagIngredient(draggedIngredient, true, entry.art);
+  draggedIngredient = undefined;
+  groceryBag.classList.remove("is-drop-target");
+});
 
 function foodNames(recipe) {
   return Object.keys(recipe.ingredients).filter((name) => !seasonings.has(name));
@@ -161,15 +365,9 @@ document.querySelector(".add-ingredient-form").addEventListener("submit", (event
     return;
   }
 
-  const existing = ingredientRows.get(name);
   const alreadySelected = selectedIngredients.has(name);
-  selectedIngredients.add(name);
-  if (existing) {
-    existing.input.checked = true;
-    existing.star.hidden = false;
-  } else {
-    addIngredientOption(name);
-  }
+  if (!ingredientRows.has(name)) addIngredientOption(name);
+  setBagIngredient(name, true, event.submitter);
 
   customIngredient.value = "";
   ingredientSearch.value = "";
@@ -178,7 +376,6 @@ document.querySelector(".add-ingredient-form").addEventListener("submit", (event
   const action = alreadySelected ? "Already selected" : "Added";
   const catalogNote = catalogIngredients.has(name) ? "" : " No recipes in the catalog use this ingredient yet.";
   ingredientFeedback.textContent = `${action}: ${name}.${catalogNote}`;
-  renderPlan();
 });
 
 function selectedValues(name) {
@@ -329,7 +526,39 @@ function planMeals(days, options, ingredientFlags, allowRepeats, replacement, mi
   return bestPlan;
 }
 
-function renderPlan(replacementDay) {
+function findRescueSwap(ingredient, days, options, allowRepeats, mixCuisines) {
+  const used = new Set(currentPlan.flatMap((option) => option?.reuseFoods ?? []));
+  const candidates = options.filter((option) => option.reuseFoods.includes(ingredient));
+  const swaps = [];
+
+  for (const [day, { minutes }] of days.entries()) {
+    const otherMeals = currentPlan.filter((option, index) => option && index !== day);
+    const retained = otherMeals.flatMap((option) => option.reuseFoods);
+    for (const option of candidates) {
+      if (option.recipe.minutes > minutes) continue;
+      const repeats = otherMeals.filter((meal) => meal.recipe === option.recipe).length;
+      if (repeats >= (allowRepeats ? 2 : 1)) continue;
+
+      const covered = new Set([...retained, ...option.reuseFoods]);
+      if ([...used].some((name) => !covered.has(name))) continue;
+
+      const variety = otherMeals.reduce((score, meal) => score + mealPairScore(option, meal, mixCuisines), 0);
+      swaps.push({ day, option, fillsOpenDay: !currentPlan[day], covered: covered.size, repeats, variety });
+    }
+  }
+
+  return swaps.sort((left, right) =>
+    Number(right.fillsOpenDay) - Number(left.fillsOpenDay) ||
+    Number(right.option.sameCuisine) - Number(left.option.sameCuisine) ||
+    right.covered - left.covered ||
+    left.option.missing.length - right.option.missing.length ||
+    left.repeats - right.repeats ||
+    right.variety - left.variety ||
+    left.option.recipe.minutes - right.option.recipe.minutes
+  )[0];
+}
+
+function renderPlan({ replacementDay, rescueIngredient, undoRescue } = {}) {
   const isSurprise = activeMode === "surprise";
   const ingredients = isSurprise ? new Set() : selectedIngredients;
   const cuisines = selectedValues("cuisine");
@@ -346,16 +575,32 @@ function renderPlan(replacementDay) {
     days.map(({ minutes }) => minutes),
   ]);
 
-  if (!replacing) {
+  if (!replacing && !rescueIngredient && !undoRescue) {
     if (choicesKey === currentChoicesKey) return;
     currentChoicesKey = choicesKey;
     shownRecipesByDay = days.map(() => new Set());
+    rescueUndo = undefined;
+    pantryRescueStatus.textContent = "";
+  }
+
+  if (undoRescue) {
+    if (!rescueUndo) return;
+    const { plan, day, ingredient } = rescueUndo;
+    rescueUndo = undefined;
+    displayPlan(plan, ingredients, days, cuisines, experience);
+    pantryRescueStatus.textContent = plan[day]
+      ? `Restored ${plan[day].recipe.name} for ${days[day].name}.`
+      : `${days[day].name} is open again.`;
+    [...pantryRescueList.querySelectorAll("button")]
+      .find((button) => button.dataset.rescueIngredient === ingredient)?.focus({ preventScroll: true });
+    return;
   }
 
   replacementFeedback.textContent = "";
   if (!isSurprise && !ingredients.size) {
     currentPlan = [];
     mealGrid.replaceChildren();
+    renderPlanIngredients(ingredients);
     planSummary.textContent = "Choose a few main ingredients to see your meal suggestions.";
     renderPantrySummary(ingredients, []);
     prepTip.hidden = true;
@@ -395,6 +640,30 @@ function renderPlan(replacementDay) {
       (option.sameCuisine || option.missing.length === 0)
     );
 
+  if (rescueIngredient) {
+    const swap = !isSurprise && ingredients.has(rescueIngredient) &&
+      !currentPlan.some((option) => option?.reuseFoods.includes(rescueIngredient)) &&
+      findRescueSwap(rescueIngredient, days, options, allowRepeats, cuisines.length === 0);
+    const label = ingredientLabel(rescueIngredient);
+    if (!swap) {
+      pantryRescueStatus.textContent = catalogIngredients.has(rescueIngredient)
+        ? `We couldn’t find a swap for ${label} that works with your filters and keeps the ingredients already in your plan.`
+        : `We don’t have a recipe for ${label} in the catalog yet.`;
+      return;
+    }
+
+    const { day, option, fillsOpenDay } = swap;
+    rescueUndo = { plan: currentPlan, day, ingredient: rescueIngredient };
+    const plan = currentPlan.slice();
+    plan[day] = option;
+    displayPlan(plan, ingredients, days, cuisines, experience);
+    pantryRescueStatus.textContent = fillsOpenDay
+      ? `Rescued ${label}! Added ${option.recipe.name} for ${days[day].name}.`
+      : `Rescued ${label}! Swapped in ${option.recipe.name} for ${days[day].name}.`;
+    pantryRescueUndo.focus({ preventScroll: true });
+    return;
+  }
+
   const replacement = replacing
     ? { day: replacementDay, plan: currentPlan, shown: shownRecipesByDay[replacementDay] }
     : undefined;
@@ -407,6 +676,18 @@ function renderPlan(replacementDay) {
     return;
   }
 
+  rescueUndo = undefined;
+  pantryRescueStatus.textContent = "";
+  displayPlan(plan, ingredients, days, cuisines, experience);
+
+  if (replacing) {
+    replacementFeedback.textContent = `${days[replacementDay].name} replaced with ${plan[replacementDay].recipe.name}.`;
+    mealGrid.children[replacementDay].querySelector(".replace-trigger").focus({ preventScroll: true });
+  }
+}
+
+function displayPlan(plan, ingredients, days, cuisines, experience) {
+  const isSurprise = activeMode === "surprise";
   currentPlan = plan;
   plan.forEach((option, index) => {
     if (option) shownRecipesByDay[index].add(option.recipe);
@@ -416,6 +697,7 @@ function renderPlan(replacementDay) {
     const suggestion = option && { ...option, repeat: plan.indexOf(option) !== plan.lastIndexOf(option) };
     return createMealCard(day, suggestion, index);
   }));
+  renderPlanIngredients(ingredients);
 
   const suggestions = plan.filter(Boolean);
   if (isSurprise) lastSurpriseRecipes = new Set(suggestions.map(({ recipe }) => recipe));
@@ -428,12 +710,9 @@ function renderPlan(replacementDay) {
   if (!isSurprise) renderPantrySummary(ingredients, suggestions);
   renderPrepTip(days, plan);
   renderShoppingList(suggestions);
-
-  if (replacing) {
-    replacementFeedback.textContent = `${days[replacementDay].name} replaced with ${plan[replacementDay].recipe.name}.`;
-    mealGrid.children[replacementDay].querySelector(".replace-trigger").focus({ preventScroll: true });
-  }
 }
+
+pantryRescueUndo.addEventListener("click", () => renderPlan({ undoRescue: true }));
 
 function renderShoppingList(suggestions) {
   shoppingList.hidden = suggestions.length === 0;
@@ -481,7 +760,7 @@ function renderPrepTip(days, plan) {
 }
 
 function renderPantrySummary(ingredients, suggestions) {
-  const used = new Set(suggestions.flatMap(({ recipe }) => Object.keys(recipe.ingredients)));
+  const used = new Set(suggestions.flatMap(({ foods }) => foods));
   const selected = [...ingredients].sort();
   const usedFromPantry = selected.filter((name) => used.has(name));
   const leftovers = selected.filter((name) => !used.has(name));
@@ -492,6 +771,34 @@ function renderPantrySummary(ingredients, suggestions) {
   const note = document.querySelector("#pantry-unsupported");
   note.hidden = unsupported.length === 0;
   note.textContent = unsupported.length ? `No recipes in the catalog use: ${unsupported.join(", ")}.` : "";
+  renderPantryRescue(selected.length, usedFromPantry.length, leftovers);
+}
+
+function renderPantryRescue(total, covered, leftovers) {
+  pantryProgress.max = Math.max(1, total);
+  pantryProgress.value = covered;
+  pantryProgressLabel.textContent = `${covered} of ${total} ingredient types used in this plan`;
+  pantryRescueList.hidden = leftovers.length === 0;
+  pantryRescueUndo.hidden = !rescueUndo;
+  pantryRescueList.replaceChildren(...leftovers.map((ingredient) => {
+    const item = document.createElement("li");
+    const label = ingredientLabel(ingredient);
+    const name = document.createElement("strong");
+    name.textContent = label;
+    const reminder = document.createElement("small");
+    reminder.textContent = "Don’t forget me!";
+    const copy = document.createElement("span");
+    copy.append(name, reminder);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "pantry-rescue-button";
+    button.dataset.rescueIngredient = ingredient;
+    button.setAttribute("aria-label", `Rescue me: ${label}`);
+    button.textContent = "Rescue me";
+    button.addEventListener("click", () => renderPlan({ rescueIngredient: ingredient }));
+    item.append(createIngredientArt(ingredient), copy, button);
+    return item;
+  }));
 }
 
 function suggestionNote(option) {
@@ -543,7 +850,7 @@ function createMealCard(day, option, index) {
   trigger.setAttribute("aria-describedby", heading.id);
   trigger.addEventListener("click", () => openRecipe(option, trigger));
   replace.setAttribute("aria-describedby", heading.id);
-  replace.addEventListener("click", () => renderPlan(index));
+  replace.addEventListener("click", () => renderPlan({ replacementDay: index }));
   return card;
 }
 
@@ -606,6 +913,18 @@ function revealPlan() {
   mealPlan.focus({ preventScroll: true });
   mealPlan.scrollIntoView({ block: "start" });
 }
+
+document.querySelector("#ingredients").addEventListener("close", (event) => {
+  if (event.currentTarget.returnValue !== "done" || !currentPlan.some(Boolean) ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  for (const [index, card] of [...mealGrid.children].entries()) {
+    card.animate([
+      { opacity: 0.5, translate: "0 9px" },
+      { opacity: 1, translate: "0 0" },
+    ], { duration: 280, delay: index * 55, easing: "ease-out", fill: "backwards" });
+  }
+});
 
 function openEditor(id, trigger) {
   const dialog = document.getElementById(id);
@@ -673,7 +992,7 @@ preferences.querySelector(".reset-preferences").addEventListener("click", () => 
   preferenceFeedback.textContent = "Defaults restored, including cook time.";
 });
 
-editorDialogs.forEach((dialog) => dialog.addEventListener("change", renderPlan));
+editorDialogs.forEach((dialog) => dialog.addEventListener("change", () => renderPlan()));
 syncNoPreference();
 
 if (location.hash === "#meal-plan") {

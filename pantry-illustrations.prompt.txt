@@ -1,0 +1,10 @@
+Built-in ImageGen prompt
+
+Use case: stylized-concept
+Asset type: transparent portrait 4-column by 5-row raster sprite atlas for a friendly illustrated grocery-bag ingredient picker. Draw exactly twenty isolated cookbook icons centered on an invisible regular grid. Equal square cells; leave at least 12% clear alpha padding on each side of every icon, no crossover, and keep the blank gaps effectively transparent. Strict left-to-right order for each row.
+Row 1: two uncooked boneless chicken cutlets on a tiny cream dish; two pale brown eggs; two ivory cubes of firm tofu; a small cluster of cooked beans.
+Row 2: a broccoli crown; a halved pale green cabbage; two carrots with leafy tops; half an ear of golden corn.
+Row 3: a small cucumber and two cucumber slices; two brown button mushrooms; a warm brown onion beside a pair of green scallion stalks; a small bunch of spinach leaves.
+Row 4: two soft red tomatoes; two slices of thick sandwich bread; a small simple scoop of uncooked white rice; a bundle of dried noodles.
+Row 5: two light brown potatoes; a small wedge of pale cheese beside a cream milk bottle; a small unbranded tin beside a jar of red pickled vegetables; a standing open brown paper grocery bag with two short loop handles, shown straight on, empty, centered, with a completely blank broad flat front for a UI face drawn later. Its top opening and handles are visibly distinct.
+Style: the warmth of a hand-painted gouache student cookbook with soft shapes, readable small silhouettes, light warm brown pencil contours and subtle dry-paper grain inside the illustrations. Low-saturation cream, beige, sage, peach and cocoa with muted vegetable color. Small cozy cartoon objects without faces, text, badges, flags, photographic detail, borders or watermarks. Actual transparent alpha behind and between every illustration.
