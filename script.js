@@ -1,5 +1,3 @@
-document.querySelector("#year").textContent = new Date().getFullYear();
-
 const difficultyLevels = ["Easy", "Medium", "Advanced"];
 const experienceLevels = { Beginner: "Easy", Intermediate: "Medium", Experienced: "Advanced" };
 const dayList = new Intl.ListFormat("en", { style: "long", type: "conjunction" });

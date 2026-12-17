@@ -1554,6 +1554,39 @@ footer p {
   margin: 0;
 }
 
+.footer-notice-buttons,
+.policy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.footer-notice-buttons button {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.footer-notice-buttons button,
+.policy-links a {
+  color: var(--terracotta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.policy-dialog .recipe-dialog-top {
+  align-items: center;
+}
+
+.policy-dialog p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 @media (min-width: 621px) and (max-width: 900px) {
   .plan-panel {
     padding-inline: 26px;

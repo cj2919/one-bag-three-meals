@@ -91,7 +91,13 @@
 
     <footer>
       <p>Made for small kitchens, full schedules, and empty grocery bags.</p>
-      <p>One Bag, Three Meals <span id="year"></span></p>
+      <div class="footer-notices">
+        <p>© 2026 One Bag, Three Meals. Created by Josslyn Shi, Carina Jin, and Xinran Xu.</p>
+        <div class="footer-notice-buttons">
+          <button type="button" data-open="terms" aria-haspopup="dialog" aria-controls="terms">Terms of Service</button>
+          <button type="button" data-open="privacy" aria-haspopup="dialog" aria-controls="privacy">Privacy Statement</button>
+        </div>
+      </div>
     </footer>
 
     <nav class="floating-menu" aria-label="Meal planner controls" hidden>
@@ -239,6 +245,31 @@
         <ul class="recipe-seasonings"></ul>
         <h3>Cooking steps</h3>
         <ol class="recipe-steps"></ol>
+      </div>
+    </dialog>
+
+    <dialog class="recipe-dialog policy-dialog" id="terms" aria-labelledby="terms-title">
+      <div class="recipe-dialog-content">
+        <div class="recipe-dialog-top">
+          <h2 id="terms-title">Terms of Service</h2>
+          <form method="dialog"><button class="recipe-close" autofocus>Close</button></form>
+        </div>
+        <p>One Bag, Three Meals is a free student project for personal meal planning. Please use it lawfully and avoid interfering with the site or other people’s use of it.</p>
+        <p>Meal plans and recipes are suggestions. Check ingredients and quantities for yourself, especially if you have allergies or dietary needs. Follow safe food storage, handling, and cooking practices.</p>
+        <p>We provide the app as is and may update it over time. We can’t guarantee that every suggestion will suit your needs or that the app will always be available.</p>
+      </div>
+    </dialog>
+
+    <dialog class="recipe-dialog policy-dialog" id="privacy" aria-labelledby="privacy-title">
+      <div class="recipe-dialog-content">
+        <div class="recipe-dialog-top">
+          <h2 id="privacy-title">Privacy Statement</h2>
+          <form method="dialog"><button class="recipe-close" autofocus>Close</button></form>
+        </div>
+        <p>Your ingredient selections, custom ingredients, filters, meal plan, and shopping checklist stay in the current page. The app uses them in your browser and resets them when you reload the page. It doesn’t send them to a server.</p>
+        <p>The app has no accounts and doesn’t set cookies or use analytics or advertising trackers.</p>
+        <p>GitHub Pages hosts the app and logs your IP address for security. Your browser also contacts Google Fonts to load the app’s typefaces, which shares your IP address with Google as part of that request.</p>
+        <p class="policy-links"><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a><a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
       </div>
     </dialog>
 
